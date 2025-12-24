@@ -12,8 +12,13 @@
     "build:client": "vite build",
     "build:server": "tsup server.ts --format esm",
     "dev:client": "vite build --watch",
-    "dev:server": "tsup server.ts --watch --onSuccess \"node dist/server.js\"",
-    "dev": "pnpm dev:client"
+    "dev:server": "tsup server.ts --format esm --watch --onSuccess \"node dist/server.js\"",
+    "dev": "concurrently \"pnpm dev:client\" \"pnpm dev:server\""
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
   },
   "keywords": [],
   "author": "",
@@ -27,6 +32,8 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.3",
+    "concurrently": "^9.2.1",
+    "tsup": "^8.5.1",
     "vite": "^7.3.0",
     "vite-plugin-singlefile": "^2.3.0"
   }
