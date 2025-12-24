@@ -1,0 +1,33 @@
+{
+  "name": "quickstart",
+  "version": "1.0.0",
+  "description": "",
+  "main": "dist/server.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "inspect": "pnpm dlx @modelcontextprotocol/inspector@latest http://localhost:8787/mcp",
+    "ngrok": "pnpm dlx ngrok@latest http 8787",
+    "build": "pnpm build:client && pnpm build:server",
+    "build:client": "vite build",
+    "build:server": "tsup server.ts --format esm",
+    "dev:client": "vite build --watch",
+    "dev:server": "tsup server.ts --watch --onSuccess \"node dist/server.js\"",
+    "dev": "pnpm dev:client"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "packageManager": "pnpm@10.26.1",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.1",
+    "@vueuse/core": "^14.1.0",
+    "vue": "^3.5.26",
+    "zod": "^4.2.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.3",
+    "vite": "^7.3.0",
+    "vite-plugin-singlefile": "^2.3.0"
+  }
+}
