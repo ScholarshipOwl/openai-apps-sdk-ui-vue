@@ -1,53 +1,67 @@
-<script setup>
-import { ref, onMounted } from "vue";
-import { useEventListener } from "@vueuse/core";
+<script setup lang="ts">
+import { ref } from "vue";
+import { useWidgetState } from "./composables/useWidgetState";
+import DebugWidget from "./components/DebugWidget.vue";
 
-const tasks = ref([]);
+// Define Types
+interface Todo {
+  id: string;
+  title: string;
+  completed: boolean;
+}
+
+interface WidgetState {
+  tasks: Todo[];
+}
+
 const newTaskTitle = ref("");
 
-// Initialize tasks
-onMounted(() => {
-  tasks.value = window.openai?.toolOutput?.tasks ?? [];
+// Use the widget state composable
+const [state, setState] = useWidgetState<WidgetState>({
+  tasks: [],
 });
 
-// Handle globals update from OpenAI
-useEventListener(window, "openai:set_globals", (event) => {
-  const globals = event.detail?.globals;
-  if (!globals?.toolOutput?.tasks) return;
-  tasks.value = globals.toolOutput.tasks;
-});
-
-const updateFromResponse = (response) => {
+const updateFromResponse = (response: any) => {
   if (response?.structuredContent?.tasks) {
-    tasks.value = response.structuredContent.tasks;
+    setState({ tasks: response.structuredContent.tasks });
   }
 };
 
-const mutateTasksLocally = (name, payload) => {
+const mutateTasksLocally = (name: string, payload: any) => {
+  const currentTasks = state.value?.tasks || [];
+  let newTasks = [...currentTasks];
+
   if (name === "add_todo") {
-    tasks.value = [
-      ...tasks.value,
-      { id: crypto.randomUUID(), title: payload.title, completed: false },
-    ];
+    newTasks.push({
+      id: crypto.randomUUID(),
+      title: payload.title,
+      completed: false,
+    });
   }
 
   if (name === "complete_todo") {
-    tasks.value = tasks.value.map((task) =>
+    newTasks = newTasks.map((task) =>
       task.id === payload.id ? { ...task, completed: true } : task
     );
   }
 
   if (name === "set_completed") {
-    tasks.value = tasks.value.map((task) =>
+    newTasks = newTasks.map((task) =>
       task.id === payload.id ? { ...task, completed: payload.completed } : task
     );
   }
+
+  setState({ tasks: newTasks });
 };
 
-const callTodoTool = async (name, payload) => {
-  if (window.openai?.callTool) {
-    const response = await window.openai.callTool(name, payload);
-    updateFromResponse(response);
+const callTodoTool = async (name: string, payload: any) => {
+  if ((window as any).openai?.callTool) {
+    try {
+      const response = await (window as any).openai.callTool(name, payload);
+      updateFromResponse(response);
+    } catch (e) {
+      console.error("Tool call failed", e);
+    }
     return;
   }
 
@@ -57,20 +71,21 @@ const callTodoTool = async (name, payload) => {
 const addTodo = async () => {
   const title = newTaskTitle.value.trim();
   if (!title) return;
+  const payload = { title };
   newTaskTitle.value = "";
-  await callTodoTool("add_todo", { title });
+  await callTodoTool("add_todo", payload);
 };
 
-const handleCheckboxChange = async (task, event) => {
-  const checkbox = event.target;
+const handleCheckboxChange = async (task: Todo, event: Event) => {
+  const checkbox = event.target as HTMLInputElement;
   const id = task.id;
 
   if (!checkbox.checked) {
-    if (window.openai?.callTool) {
+    if ((window as any).openai?.callTool) {
       // Prevent unchecking in OpenAI environment as per original logic
       checkbox.checked = true;
-      // Force update Vue state back to true
-      task.completed = true;
+      // Force update Vue state back to true via explicit mutation
+      mutateTasksLocally("set_completed", { id, completed: true });
       return;
     }
 
@@ -96,7 +111,7 @@ const handleCheckboxChange = async (task, event) => {
     </form>
     <ul id="todo-list">
       <li
-        v-for="task in tasks"
+        v-for="task in state?.tasks"
         :key="task.id"
         :data-id="task.id"
         :data-completed="String(Boolean(task.completed))"
@@ -111,6 +126,7 @@ const handleCheckboxChange = async (task, event) => {
         </label>
       </li>
     </ul>
+    <DebugWidget />
   </main>
 </template>
 

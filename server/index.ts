@@ -1,7 +1,7 @@
 import { createServer, IncomingMessage, ServerResponse } from "node:http";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { createTodoServer } from "./server/mcp.js";
-import { logger } from "./server/logger.js";
+import { createTodoServer } from "./mcp.js";
+import { logger } from "./logger.js";
 
 const port = Number(process.env.PORT ?? 8787);
 const MCP_PATH = "/mcp";
@@ -15,7 +15,11 @@ const httpServer = createServer(
 
     const url = new URL(req.url, `http://${req.headers.host ?? "localhost"}`);
 
-    logger.info(`${req.method} ${url.pathname}`);
+    const requestId = Math.random().toString(36).substring(7);
+    logger.info(`[${requestId}] ${req.method} ${url.pathname}`);
+
+    // Log headers for debugging
+    logger.debug(`[${requestId}] Headers:`, JSON.stringify(req.headers));
 
     if (req.method === "OPTIONS" && url.pathname === MCP_PATH) {
       res.writeHead(204, {

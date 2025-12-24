@@ -2,7 +2,7 @@
   "name": "quickstart",
   "version": "1.0.0",
   "description": "",
-  "main": "dist/server.js",
+  "main": "dist/index.js",
   "type": "module",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
@@ -10,9 +10,9 @@
     "ngrok": "pnpm dlx ngrok@latest http 8787",
     "build": "pnpm build:client && pnpm build:server",
     "build:client": "vite build",
-    "build:server": "tsup server.ts --format esm",
+    "build:server": "tsup server/index.ts --format esm --tsconfig server/tsconfig.json",
     "dev:client": "vite build --watch",
-    "dev:server": "tsup server.ts --format esm --watch --onSuccess \"node dist/server.js\"",
+    "dev:server": "tsup server/index.ts --format esm --watch --onSuccess \"node dist/index.js\" --tsconfig server/tsconfig.json",
     "dev": "concurrently \"pnpm dev:client\" \"pnpm dev:server\""
   },
   "pnpm": {
@@ -27,13 +27,16 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.25.1",
     "@vueuse/core": "^14.1.0",
+    "consola": "^3.4.2",
     "vue": "^3.5.26",
     "zod": "^4.2.1"
   },
   "devDependencies": {
+    "@types/node": "^25.0.3",
     "@vitejs/plugin-vue": "^6.0.3",
     "concurrently": "^9.2.1",
     "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
     "vite": "^7.3.0",
     "vite-plugin-singlefile": "^2.3.0"
   }

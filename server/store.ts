@@ -9,6 +9,13 @@ export function getTodos(): Todo[] {
 }
 
 export function addTodo(title: string): Todo {
+  const existing = todos.find((t) => t.title === title && !t.completed);
+  if (existing) {
+    logger.warn(
+      `Duplicate todo attempt: "${title}" (already exists as ${existing.id})`
+    );
+  }
+
   const todo: Todo = { id: `todo-${nextId++}`, title, completed: false };
   todos = [...todos, todo];
   logger.info(`Added todo: ${todo.id} - ${title}`);
@@ -16,7 +23,7 @@ export function addTodo(title: string): Todo {
 }
 
 export function findTodo(id: string): Todo | undefined {
-    return todos.find((task) => task.id === id);
+  return todos.find((task) => task.id === id);
 }
 
 export function completeTodo(id: string): Todo | undefined {
@@ -27,7 +34,7 @@ export function completeTodo(id: string): Todo | undefined {
     task.id === id ? { ...task, completed: true } : task
   );
   logger.info(`Completed todo: ${id}`);
-  
+
   // Return the updated todo
   return { ...todo, completed: true };
 }

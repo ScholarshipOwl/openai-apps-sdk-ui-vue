@@ -23,7 +23,8 @@ export function createTodoServer() {
         htmlContent = readFileSync("dist/index.html", "utf8");
       } catch (e) {
         logger.error("Failed to read dist/index.html", e);
-        htmlContent = "<h1>Error loading widget. Ensure 'pnpm build:client' has been run.</h1>";
+        htmlContent =
+          "<h1>Error loading widget. Ensure 'pnpm build:client' has been run.</h1>";
       }
 
       return {
@@ -52,6 +53,7 @@ export function createTodoServer() {
       },
     },
     async (args: z.infer<typeof addTodoInputSchema>) => {
+      logger.info(`Tool 'add_todo' called with args: ${JSON.stringify(args)}`);
       const title = args.title.trim();
       if (!title) return replyWithTodos("Missing title.");
       const todo = addTodo(title);
@@ -74,7 +76,7 @@ export function createTodoServer() {
     async (args: z.infer<typeof completeTodoInputSchema>) => {
       const id = args.id;
       if (!id) return replyWithTodos("Missing todo id.");
-      
+
       const todo = findTodo(id);
       if (!todo) {
         return replyWithTodos(`Todo ${id} was not found.`);
@@ -82,7 +84,7 @@ export function createTodoServer() {
 
       const updated = completeTodo(id);
       if (!updated) {
-           return replyWithTodos(`Todo ${id} was not found.`);
+        return replyWithTodos(`Todo ${id} was not found.`);
       }
 
       return replyWithTodos(`Completed "${updated.title}".`);
