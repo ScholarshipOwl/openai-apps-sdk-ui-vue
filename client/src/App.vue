@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import { useWidgetState } from "./composables/useWidgetState";
+import { useWidgetProps } from "./composables/useWidgetProps";
+import { useOpenAiCallTool } from "./composables/useOpenAiCallTool";
 import DebugWidget from "./components/DebugWidget.vue";
 
 // Define Types
@@ -10,24 +12,48 @@ interface Todo {
   completed: boolean;
 }
 
-interface WidgetState {
+interface WidgetState extends Record<string, unknown> {
   tasks: Todo[];
 }
 
 const newTaskTitle = ref("");
+const { callTool, isAvailable: isCallToolAvailable } = useOpenAiCallTool();
 
 // Use the widget state composable
-const [state, setState] = useWidgetState<WidgetState>({
-  tasks: [],
-});
+const [state, setState] = useWidgetState<WidgetState>();
+
+const widgetProps = useWidgetProps<{ tasks: Todo[] }>();
+const initialized = ref(false);
+
+watch(
+  () => widgetProps.value,
+  (newProps) => {
+    if (!initialized.value && newProps?.tasks?.length) {
+      // Only hydrate if there is NO persisted state (state.value is null OR empty tasks)
+      const currentState = state.value;
+      const currentTasks = currentState?.tasks;
+      
+      const shouldHydrate = !currentState || !currentTasks || currentTasks.length === 0;
+
+      if (shouldHydrate) {
+        console.log("App: Hydrating state from widgetProps", newProps.tasks);
+        setState({ tasks: newProps.tasks });
+      }
+      initialized.value = true;
+    }
+  },
+  { immediate: true }
+);
 
 const updateFromResponse = (response: any) => {
+  console.log("App: updateFromResponse", response);
   if (response?.structuredContent?.tasks) {
     setState({ tasks: response.structuredContent.tasks });
   }
 };
 
 const mutateTasksLocally = (name: string, payload: any) => {
+  console.log("App: mutateTasksLocally", name, payload);
   const currentTasks = state.value?.tasks || [];
   let newTasks = [...currentTasks];
 
@@ -55,10 +81,20 @@ const mutateTasksLocally = (name: string, payload: any) => {
 };
 
 const callTodoTool = async (name: string, payload: any) => {
-  if ((window as any).openai?.callTool) {
+  console.log(
+    "App: callTodoTool",
+    name,
+    payload,
+    "isCallToolAvailable:",
+    isCallToolAvailable.value
+  );
+  if (isCallToolAvailable.value) {
     try {
-      const response = await (window as any).openai.callTool(name, payload);
-      updateFromResponse(response);
+      const response = await callTool(name, payload);
+      console.log("App: callTodoTool response", response);
+      if (response) {
+        updateFromResponse(response);
+      }
     } catch (e) {
       console.error("Tool call failed", e);
     }
@@ -70,6 +106,7 @@ const callTodoTool = async (name: string, payload: any) => {
 
 const addTodo = async () => {
   const title = newTaskTitle.value.trim();
+  console.log("App: addTodo", title);
   if (!title) return;
   const payload = { title };
   newTaskTitle.value = "";
@@ -77,29 +114,19 @@ const addTodo = async () => {
 };
 
 const handleCheckboxChange = async (task: Todo, event: Event) => {
+  console.log("App: handleCheckboxChange", task);
   const checkbox = event.target as HTMLInputElement;
   const id = task.id;
 
-  if (!checkbox.checked) {
-    if ((window as any).openai?.callTool) {
-      // Prevent unchecking in OpenAI environment as per original logic
-      checkbox.checked = true;
-      // Force update Vue state back to true via explicit mutation
-      mutateTasksLocally("set_completed", { id, completed: true });
-      return;
-    }
-
-    mutateTasksLocally("set_completed", { id, completed: false });
-    return;
-  }
-
   await callTodoTool("complete_todo", { id });
 };
+
+const buildId = __BUILD_ID__;
 </script>
 
 <template>
   <main>
-    <h2>Todo list</h2>
+    <h2>Todo list v3</h2>
     <form @submit.prevent="addTodo" autocomplete="off">
       <input
         v-model="newTaskTitle"
@@ -126,6 +153,7 @@ const handleCheckboxChange = async (task: Todo, event: Event) => {
         </label>
       </li>
     </ul>
+    <div class="build-id">Build: {{ buildId }}</div>
     <DebugWidget />
   </main>
 </template>
@@ -248,5 +276,12 @@ li span {
 li[data-completed="true"] span {
   text-decoration: line-through;
   color: var(--text-muted);
+}
+
+.build-id {
+  margin-top: 16px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-align: center;
 }
 </style>

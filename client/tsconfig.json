@@ -9,5 +9,5 @@
     "jsx": "preserve",
     "noEmit": true
   },
-  "include": ["src/**/*", "index.html", "env.d.ts"]
+  "include": ["src/**/*", "index.html"]
 }
