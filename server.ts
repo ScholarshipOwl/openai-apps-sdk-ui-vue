@@ -1,101 +1,7 @@
 import { createServer, IncomingMessage, ServerResponse } from "node:http";
-import { readFileSync } from "node:fs";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { z } from "zod";
-
-const addTodoInputSchema = z.object({
-  title: z.string().min(1),
-});
-
-const completeTodoInputSchema = z.object({
-  id: z.string().min(1),
-});
-
-interface Todo {
-  id: string;
-  title: string;
-  completed: boolean;
-}
-
-let todos: Todo[] = [];
-let nextId = 1;
-
-const replyWithTodos = (message?: string) => ({
-  content: message ? [{ type: "text" as const, text: message }] : [],
-  structuredContent: { tasks: todos },
-});
-
-function createTodoServer() {
-  const server = new McpServer({ name: "todo-app", version: "0.1.0" });
-
-  server.registerResource(
-    "todo-widget",
-    "ui://widget/todo.html",
-    {},
-    async () => ({
-      contents: [
-        {
-          uri: "ui://widget/todo.html",
-          mimeType: "text/html+skybridge",
-          text: readFileSync("dist/index.html", "utf8"),
-          _meta: { "openai/widgetPrefersBorder": true },
-        },
-      ],
-    })
-  );
-
-  server.registerTool(
-    "add_todo",
-    {
-      title: "Add todo",
-      description: "Creates a todo item with the given title.",
-      inputSchema: addTodoInputSchema,
-      _meta: {
-        "openai/outputTemplate": "ui://widget/todo.html",
-        "openai/toolInvocation/invoking": "Adding todo",
-        "openai/toolInvocation/invoked": "Added todo",
-      },
-    },
-    async (args: z.infer<typeof addTodoInputSchema>) => {
-      const title = args.title.trim();
-      if (!title) return replyWithTodos("Missing title.");
-      const todo: Todo = { id: `todo-${nextId++}`, title, completed: false };
-      todos = [...todos, todo];
-      return replyWithTodos(`Added "${todo.title}".`);
-    }
-  );
-
-  server.registerTool(
-    "complete_todo",
-    {
-      title: "Complete todo",
-      description: "Marks a todo as done by id.",
-      inputSchema: completeTodoInputSchema,
-      _meta: {
-        "openai/outputTemplate": "ui://widget/todo.html",
-        "openai/toolInvocation/invoking": "Completing todo",
-        "openai/toolInvocation/invoked": "Completed todo",
-      },
-    },
-    async (args: z.infer<typeof completeTodoInputSchema>) => {
-      const id = args.id;
-      if (!id) return replyWithTodos("Missing todo id.");
-      const todo = todos.find((task) => task.id === id);
-      if (!todo) {
-        return replyWithTodos(`Todo ${id} was not found.`);
-      }
-
-      todos = todos.map((task) =>
-        task.id === id ? { ...task, completed: true } : task
-      );
-
-      return replyWithTodos(`Completed "${todo.title}".`);
-    }
-  );
-
-  return server;
-}
+import { createTodoServer } from "./server/mcp.js";
+import { logger } from "./server/logger.js";
 
 const port = Number(process.env.PORT ?? 8787);
 const MCP_PATH = "/mcp";
@@ -108,6 +14,8 @@ const httpServer = createServer(
     }
 
     const url = new URL(req.url, `http://${req.headers.host ?? "localhost"}`);
+
+    logger.info(`${req.method} ${url.pathname}`);
 
     if (req.method === "OPTIONS" && url.pathname === MCP_PATH) {
       res.writeHead(204, {
@@ -143,15 +51,17 @@ const httpServer = createServer(
       });
 
       res.on("close", () => {
-        transport.close().catch(console.error);
-        server.close().catch(console.error);
+        transport
+          .close()
+          .catch((err) => logger.error("Transport close error", err));
+        server.close().catch((err) => logger.error("Server close error", err));
       });
 
       try {
         await server.connect(transport);
         await transport.handleRequest(req, res);
       } catch (error) {
-        console.error("Error handling MCP request:", error);
+        logger.error("Error handling MCP request:", error);
         if (!res.headersSent) {
           res.writeHead(500).end("Internal server error");
         }
@@ -164,7 +74,7 @@ const httpServer = createServer(
 );
 
 httpServer.listen(port, () => {
-  console.log(
+  logger.info(
     `Todo MCP server listening on http://localhost:${port}${MCP_PATH}`
   );
 });
