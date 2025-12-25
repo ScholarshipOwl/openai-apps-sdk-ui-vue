@@ -1,11 +1,12 @@
 import { computed } from "vue";
 import { useToolLog } from "./useToolLog.js";
+import { consola } from "consola";
 
 export function useOpenAiCallTool() {
   const { addLog, updateLog } = useToolLog();
 
   const callTool = async (name: string, params: any) => {
-    console.log("useOpenAiCallTool: calling tool", name, params);
+    consola.debug("useOpenAiCallTool: calling tool", name, params);
 
     const logId = addLog({
       name,
@@ -19,17 +20,17 @@ export function useOpenAiCallTool() {
     if (fn) {
       try {
         const result = await fn(name, params);
-        console.log("useOpenAiCallTool: success", result);
+        consola.debug("useOpenAiCallTool: success", result);
         updateLog(logId, { status: "success", result });
         return result;
       } catch (e) {
-        console.error("Tool call failed", e);
+        consola.error("Tool call failed", e);
         updateLog(logId, { status: "error", error: e });
         throw e;
       }
     }
     // Fallback or no-op if not available
-    console.warn("useOpenAiCallTool: callToolGlobal not available");
+    consola.warn("useOpenAiCallTool: callToolGlobal not available");
     updateLog(logId, {
       status: "error",
       error: "callToolGlobal not available",

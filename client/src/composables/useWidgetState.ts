@@ -1,6 +1,7 @@
 import { ref, readonly, watch, type Ref } from "vue";
 import { useOpenAiGlobal } from "./useOpenAiGlobal.js";
 import type { UnknownObject } from "../types.js";
+import { consola } from "consola";
 
 // Types based on React implementation
 type SetStateAction<S> = S | ((prevState: S) => S);
@@ -11,7 +12,7 @@ export function useWidgetState<T extends UnknownObject>(
   // 1. Initialize State via composables (equivalent to useOpenAiGlobal("widgetState"))
   const widgetStateFromWindow = useOpenAiGlobal("widgetState");
 
-  console.log("useWidgetState: init from default", defaultState);
+  consola.debug("useWidgetState: init from default", defaultState);
 
   // Logic: Check window.openai.widgetState first, then fall back to default
   const getInitialState = (): T | null => {
@@ -52,7 +53,7 @@ export function useWidgetState<T extends UnknownObject>(
         const clonedState = JSON.parse(JSON.stringify(newState));
         void window.openai?.setWidgetState?.(clonedState);
       } catch (e) {
-        console.error("useWidgetState: failed to propagate state", e);
+        consola.error("useWidgetState: failed to propagate state", e);
       }
     }
   };

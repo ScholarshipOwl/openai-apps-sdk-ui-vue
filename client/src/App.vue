@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useWidgetState } from "./composables/useWidgetState";
 import { useWidgetProps } from "./composables/useWidgetProps";
-import DebugWidget from "./components/DebugWidget.vue";
+import { useOpenAiCallTool } from "./composables/useOpenAiCallTool";
+import { consola } from "consola";
 
 // Define Types
 interface Todo {
@@ -21,35 +22,122 @@ const [state, setState] = useWidgetState<WidgetState>();
 const widgetProps = useWidgetProps<{ tasks: Todo[] }>();
 const initialized = ref(false);
 
+const { callTool, isAvailable } = useOpenAiCallTool();
+
+const inputTitle = ref("");
+const isAdding = ref(false);
+
+const tasks = computed(() => state.value?.tasks ?? []);
+
+const hydrateTasksIfNeeded = (incomingTasks: Todo[] | undefined) => {
+  if (!incomingTasks?.length) return;
+  const currentState = state.value;
+  const currentTasks = currentState?.tasks;
+  const shouldHydrate = !currentState || !currentTasks || currentTasks.length === 0;
+  if (!shouldHydrate) return;
+  consola.debug("App: Hydrating state from widgetProps", incomingTasks);
+  setState({ tasks: incomingTasks });
+};
+
 watch(
   () => widgetProps.value,
   (newProps) => {
     if (!initialized.value && newProps?.tasks?.length) {
-      // Only hydrate if there is NO persisted state (state.value is null OR empty tasks)
-      const currentState = state.value;
-      const currentTasks = currentState?.tasks;
-      
-      const shouldHydrate = !currentState || !currentTasks || currentTasks.length === 0;
-
-      if (shouldHydrate) {
-        console.log("App: Hydrating state from widgetProps", newProps.tasks);
-        setState({ tasks: newProps.tasks });
-      }
+      hydrateTasksIfNeeded(newProps.tasks);
       initialized.value = true;
     }
   },
   { immediate: true }
 );
 
+const updateTasksFromToolResult = (toolResult: any) => {
+  const nextTasks = toolResult?.structuredContent?.tasks;
+  if (Array.isArray(nextTasks)) {
+    setState({ tasks: nextTasks });
+    return true;
+  }
+  return false;
+};
+
+const addTask = async () => {
+  const title = inputTitle.value.trim();
+  if (!title) return;
+
+  if (!state.value?.tasks) setState({ tasks: [] });
+
+  const optimistic: Todo = { id: crypto.randomUUID(), title, completed: false };
+  setState((prev) => ({ tasks: [...(prev?.tasks ?? []), optimistic] }));
+
+  inputTitle.value = "";
+
+  if (!isAvailable.value) return;
+
+  isAdding.value = true;
+  try {
+    const result = await callTool("add_todo", { title });
+    updateTasksFromToolResult(result);
+  } catch (e) {
+    consola.error("App: add_todo failed", e);
+    // Revert optimistic add
+    setState((prev) => ({
+      tasks: (prev?.tasks ?? []).filter((t) => t.id !== optimistic.id),
+    }));
+  } finally {
+    isAdding.value = false;
+  }
+};
+
+const markCompleted = async (id: string, completed: boolean) => {
+  if (!completed) {
+    // Server doesn't support un-completing; revert UI back to completed.
+    setState((prev) => ({
+      tasks: (prev?.tasks ?? []).map((t) => (t.id === id ? { ...t, completed: true } : t)),
+    }));
+    return;
+  }
+
+  // Optimistic complete
+  setState((prev) => ({
+    tasks: (prev?.tasks ?? []).map((t) => (t.id === id ? { ...t, completed: true } : t)),
+  }));
+
+  if (!isAvailable.value) return;
+
+  try {
+    // Prefer the alias requested by you; server keeps `complete_todo` too.
+    const result = await callTool("mark_completed", { id });
+    updateTasksFromToolResult(result);
+  } catch (e) {
+    consola.error("App: mark_completed failed", e);
+    // Revert optimistic complete
+    setState((prev) => ({
+      tasks: (prev?.tasks ?? []).map((t) => (t.id === id ? { ...t, completed: false } : t)),
+    }));
+  }
+};
+
 const buildId = __BUILD_ID__;
 </script>
 
 <template>
   <main>
-    <h2>Todo list v3 (Read Only)</h2>
+    <h2>Todo list</h2>
+
+    <form @submit.prevent="addTask" autocomplete="off">
+      <input
+        v-model="inputTitle"
+        name="title"
+        placeholder="Add a task"
+        :disabled="isAdding"
+      />
+      <button type="submit" :disabled="isAdding || !inputTitle.trim()">
+        Add
+      </button>
+    </form>
+
     <ul id="todo-list">
       <li
-        v-for="task in state?.tasks"
+        v-for="task in tasks"
         :key="task.id"
         :data-id="task.id"
         :data-completed="String(Boolean(task.completed))"
@@ -57,15 +145,20 @@ const buildId = __BUILD_ID__;
         <label>
           <input
             type="checkbox"
-            :checked="task.completed"
-            disabled
+            :checked="Boolean(task.completed)"
+            @change="
+              markCompleted(
+                task.id,
+                ($event.target as HTMLInputElement).checked
+              )
+            "
+            :disabled="task.completed"
           />
           <span>{{ task.title }}</span>
         </label>
       </li>
     </ul>
     <div class="build-id">Build: {{ buildId }}</div>
-    <DebugWidget />
   </main>
 </template>
 
@@ -124,7 +217,37 @@ h2 {
   font-size: 1.25rem;
 }
 
-/* Form styles removed as form is removed */
+form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+form input {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-input);
+  font-size: 0.95rem;
+  background: transparent;
+  color: var(--text-main);
+}
+
+form button {
+  border: none;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--text-btn);
+  font-weight: 600;
+  padding: 0 16px;
+  cursor: pointer;
+}
+
+form button:disabled,
+form input:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
 
 input[type="checkbox"] {
   accent-color: var(--primary);
@@ -153,7 +276,7 @@ label {
   align-items: center;
   gap: 10px;
   flex: 1;
-  cursor: default; /* Changed from pointer */
+  cursor: pointer;
 }
 
 li span {
