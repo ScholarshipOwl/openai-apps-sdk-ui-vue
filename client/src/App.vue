@@ -2,7 +2,6 @@
 import { ref, watch } from "vue";
 import { useWidgetState } from "./composables/useWidgetState";
 import { useWidgetProps } from "./composables/useWidgetProps";
-import { useOpenAiCallTool } from "./composables/useOpenAiCallTool";
 import DebugWidget from "./components/DebugWidget.vue";
 
 // Define Types
@@ -15,9 +14,6 @@ interface Todo {
 interface WidgetState extends Record<string, unknown> {
   tasks: Todo[];
 }
-
-const newTaskTitle = ref("");
-const { callTool, isAvailable: isCallToolAvailable } = useOpenAiCallTool();
 
 // Use the widget state composable
 const [state, setState] = useWidgetState<WidgetState>();
@@ -45,97 +41,12 @@ watch(
   { immediate: true }
 );
 
-const updateFromResponse = (response: any) => {
-  console.log("App: updateFromResponse", response);
-  if (response?.structuredContent?.tasks) {
-    setState({ tasks: response.structuredContent.tasks });
-  }
-};
-
-const mutateTasksLocally = (name: string, payload: any) => {
-  console.log("App: mutateTasksLocally", name, payload);
-  const currentTasks = state.value?.tasks || [];
-  let newTasks = [...currentTasks];
-
-  if (name === "add_todo") {
-    newTasks.push({
-      id: crypto.randomUUID(),
-      title: payload.title,
-      completed: false,
-    });
-  }
-
-  if (name === "complete_todo") {
-    newTasks = newTasks.map((task) =>
-      task.id === payload.id ? { ...task, completed: true } : task
-    );
-  }
-
-  if (name === "set_completed") {
-    newTasks = newTasks.map((task) =>
-      task.id === payload.id ? { ...task, completed: payload.completed } : task
-    );
-  }
-
-  setState({ tasks: newTasks });
-};
-
-const callTodoTool = async (name: string, payload: any) => {
-  console.log(
-    "App: callTodoTool",
-    name,
-    payload,
-    "isCallToolAvailable:",
-    isCallToolAvailable.value
-  );
-  if (isCallToolAvailable.value) {
-    try {
-      const response = await callTool(name, payload);
-      console.log("App: callTodoTool response", response);
-      if (response) {
-        updateFromResponse(response);
-      }
-    } catch (e) {
-      console.error("Tool call failed", e);
-    }
-    return;
-  }
-
-  mutateTasksLocally(name, payload);
-};
-
-const addTodo = async () => {
-  const title = newTaskTitle.value.trim();
-  console.log("App: addTodo", title);
-  if (!title) return;
-  const payload = { title };
-  newTaskTitle.value = "";
-  await callTodoTool("add_todo", payload);
-};
-
-const handleCheckboxChange = async (task: Todo, event: Event) => {
-  console.log("App: handleCheckboxChange", task);
-  const checkbox = event.target as HTMLInputElement;
-  const id = task.id;
-
-  await callTodoTool("complete_todo", { id });
-};
-
 const buildId = __BUILD_ID__;
 </script>
 
 <template>
   <main>
-    <h2>Todo list v3</h2>
-    <form @submit.prevent="addTodo" autocomplete="off">
-      <input
-        v-model="newTaskTitle"
-        id="todo-input"
-        name="title"
-        placeholder="Add a task"
-      />
-      <button type="submit">Add</button>
-    </form>
+    <h2>Todo list v3 (Read Only)</h2>
     <ul id="todo-list">
       <li
         v-for="task in state?.tasks"
@@ -147,7 +58,7 @@ const buildId = __BUILD_ID__;
           <input
             type="checkbox"
             :checked="task.completed"
-            @change="(e) => handleCheckboxChange(task, e)"
+            disabled
           />
           <span>{{ task.title }}</span>
         </label>
@@ -213,31 +124,7 @@ h2 {
   font-size: 1.25rem;
 }
 
-form {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-form input {
-  flex: 1;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border-input);
-  font-size: 0.95rem;
-  background: var(--bg-card);
-  color: var(--text-main);
-}
-
-form button {
-  border: none;
-  border-radius: 10px;
-  background: var(--primary);
-  color: var(--text-btn);
-  font-weight: 600;
-  padding: 0 16px;
-  cursor: pointer;
-}
+/* Form styles removed as form is removed */
 
 input[type="checkbox"] {
   accent-color: var(--primary);
@@ -266,7 +153,7 @@ label {
   align-items: center;
   gap: 10px;
   flex: 1;
-  cursor: pointer;
+  cursor: default; /* Changed from pointer */
 }
 
 li span {

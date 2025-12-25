@@ -5,3 +5,4 @@ export function useMaxHeight(): Ref<number | null> {
   return useOpenAiGlobal("maxHeight");
 }
 
+

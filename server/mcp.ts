@@ -20,9 +20,9 @@ export function createTodoServer() {
     async () => {
       let htmlContent = "";
       try {
-        htmlContent = readFileSync("dist/index.html", "utf8");
+        htmlContent = readFileSync("dist/client/index.html", "utf8");
       } catch (e) {
-        logger.error("Failed to read dist/index.html", e);
+        logger.error("Failed to read dist/client/index.html", e);
         htmlContent =
           "<h1>Error loading widget. Ensure 'pnpm build:client' has been run.</h1>";
       }
@@ -56,7 +56,10 @@ export function createTodoServer() {
       logger.info(`Tool 'add_todo' called with args: ${JSON.stringify(args)}`);
       const title = args.title.trim();
       if (!title) return replyWithTodos("Missing title.");
-      const todo = addTodo(title);
+      const { todo, created } = addTodo(title);
+      if (!created) {
+        return replyWithTodos(`Todo "${todo.title}" already exists.`);
+      }
       return replyWithTodos(`Added "${todo.title}".`);
     }
   );

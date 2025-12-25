@@ -2,7 +2,7 @@
   "name": "quickstart",
   "version": "1.0.0",
   "description": "",
-  "main": "dist/index.js",
+  "main": "dist/server/index.js",
   "type": "module",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
@@ -10,9 +10,9 @@
     "ngrok": "pnpm dlx ngrok@latest http 8787",
     "build": "pnpm build:client && pnpm build:server",
     "build:client": "vite build",
-    "build:server": "tsup server/index.ts --format esm --tsconfig server/tsconfig.json",
+    "build:server": "tsup server/index.ts --format esm --outDir dist/server --tsconfig server/tsconfig.json",
     "dev:client": "vite build --watch",
-    "dev:server": "tsup server/index.ts --format esm --watch --onSuccess \"node dist/index.js\" --tsconfig server/tsconfig.json",
+    "dev:server": "tsup server/index.ts --format esm --outDir dist/server --watch --onSuccess \"node dist/server/index.js\" --tsconfig server/tsconfig.json",
     "dev": "concurrently \"pnpm dev:client\" \"pnpm dev:server\""
   },
   "pnpm": {

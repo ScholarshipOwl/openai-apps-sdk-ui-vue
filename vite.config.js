@@ -9,7 +9,7 @@ export default defineConfig({
     __BUILD_ID__: JSON.stringify(new Date().toISOString()),
   },
   build: {
-    outDir: '../dist',
+    outDir: '../dist/client',
     emptyOutDir: true,
   },
 })
