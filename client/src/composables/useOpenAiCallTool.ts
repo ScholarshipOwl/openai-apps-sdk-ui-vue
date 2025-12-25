@@ -1,5 +1,5 @@
 import { computed } from "vue";
-import { useToolLog } from "./useToolLog.js";
+import { useToolLog } from "./useToolLog";
 import { consola } from "consola";
 
 export function useOpenAiCallTool() {

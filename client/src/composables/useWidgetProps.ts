@@ -1,5 +1,5 @@
 import { computed, type ComputedRef } from "vue";
-import { useOpenAiGlobal } from "./useOpenAiGlobal.js";
+import { useOpenAiGlobal } from "./useOpenAiGlobal";
 
 export function useWidgetProps<T extends Record<string, unknown>>(
   defaultState?: T | (() => T)
@@ -23,5 +23,3 @@ export function useWidgetProps<T extends Record<string, unknown>>(
     return fallback as T;
   });
 }
-
-

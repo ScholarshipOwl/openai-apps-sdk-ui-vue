@@ -5,7 +5,7 @@ import {
   SET_GLOBALS_EVENT_TYPE,
   type SetGlobalsEvent,
   type OpenAiGlobals,
-} from "../types.js";
+} from "../types";
 
 export function useOpenAiGlobal<K extends keyof OpenAiGlobals>(key: K) {
   consola.debug("useOpenAiGlobal: init for key", key);

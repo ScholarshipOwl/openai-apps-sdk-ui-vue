@@ -1,6 +1,6 @@
 import { ref, readonly, watch, type Ref } from "vue";
-import { useOpenAiGlobal } from "./useOpenAiGlobal.js";
-import type { UnknownObject } from "../types.js";
+import { useOpenAiGlobal } from "./useOpenAiGlobal";
+import type { UnknownObject } from "../types";
 import { consola } from "consola";
 
 // Types based on React implementation

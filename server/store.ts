@@ -1,5 +1,5 @@
-import { Todo } from "./types.js";
-import { logger } from "./logger.js";
+import { Todo } from "./types";
+import { logger } from "./logger";
 
 let todos: Todo[] = [];
 let nextId = 1;

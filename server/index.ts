@@ -1,7 +1,7 @@
 import { createServer, IncomingMessage, ServerResponse } from "node:http";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { createTodoServer } from "./mcp.js";
-import { logger } from "./logger.js";
+import { StreamableHTTPServerTransport } from "./sdk";
+import { createTodoServer } from "./mcp";
+import { logger } from "./logger";
 import { randomUUID } from "node:crypto";
 
 const port = Number(process.env.PORT ?? 8787);
