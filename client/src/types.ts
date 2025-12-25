@@ -34,7 +34,26 @@ export type RequestDisplayMode = (args: { mode: DisplayMode }) => Promise<{
 }>;
 
 export type CallToolResponse = {
-  result: string;
+  /**
+   * Human-readable content for the host to display (optional).
+   * In practice, MCP tools often return a text message here.
+   */
+  content?: Array<
+    | { type: "text"; text: string }
+    // Keep it open-ended; different hosts may add other content types.
+    | { type: string; [key: string]: unknown }
+  >;
+
+  /**
+   * Machine-readable result payload. This is what the widget usually consumes.
+   * Example in this template: { tasks: Todo[] }.
+   */
+  structuredContent?: UnknownObject;
+
+  /**
+   * Extra fields some transports/hosts may include (e.g. metadata, ids).
+   */
+  [key: string]: unknown;
 };
 
 /** Calling APIs */

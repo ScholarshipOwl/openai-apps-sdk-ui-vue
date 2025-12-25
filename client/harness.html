@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Widget Harness (Local)</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      }
+
+      body {
+        margin: 0;
+        padding: 12px;
+      }
+
+      .harness {
+        max-width: 720px;
+        margin: 0 auto;
+        display: grid;
+        gap: 12px;
+      }
+
+      .panel {
+        border: 1px solid rgba(127, 127, 127, 0.3);
+        border-radius: 12px;
+        padding: 12px;
+        background: rgba(127, 127, 127, 0.06);
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .controls label {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 0.9rem;
+      }
+
+      .controls input[type="range"] {
+        width: 220px;
+      }
+
+      .controls button {
+        border: 1px solid rgba(127, 127, 127, 0.35);
+        background: rgba(127, 127, 127, 0.12);
+        padding: 6px 10px;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+
+      .hint {
+        margin-top: 10px;
+        font-size: 0.9rem;
+        opacity: 0.85;
+        line-height: 1.4;
+      }
+
+      .app-shell {
+        border-radius: 14px;
+        padding: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="harness">
+      <div class="panel">
+        <div class="controls">
+          <button id="harness-toggle-theme" type="button">Toggle theme</button>
+          <label>
+            maxHeight
+            <input
+              id="harness-max-height"
+              type="range"
+              min="200"
+              max="900"
+              step="10"
+              value="500"
+            />
+            <span id="harness-max-height-value">500</span>
+          </label>
+          <button id="harness-reset" type="button">Reset mock</button>
+        </div>
+        <div class="hint">
+          This page runs your widget in a normal browser by mocking
+          <code>window.openai</code>. Tool calls are simulated locally (no MCP
+          server required). Use this for fast UI iteration.
+        </div>
+      </div>
+
+      <div class="app-shell">
+        <div id="app"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/harnessMain.ts"></script>
+  </body>
+</html>
